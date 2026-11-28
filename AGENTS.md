@@ -8,6 +8,7 @@ Clone da página inicial do TabNews (lista de conteúdos "Relevantes" / "Recente
 - Estilos com CSS Modules + variáveis CSS em `app/globals.css` (tema claro/escuro via `data-theme` no `<html>`)
 - Node **22** (`.nvmrc`; Next 16 exige Node >= 20.9)
 - ESLint 9 (flat config, `eslint-config-next/core-web-vitals`) + Prettier 3 — detalhes em "Lint e formatação"
+- Husky 9 + lint-staged 17 no `pre-commit` — detalhes em "Hook de pre-commit"
 
 ## Comandos
 
@@ -39,6 +40,7 @@ npm run format:check  # Prettier só verifica
 - `eslint.config.mjs` — config do ESLint (flat config)
 - `.prettierrc.json` / `.prettierignore` — config do Prettier (padrões) e arquivos ignorados
 - `next.config.js` — liga o log de `fetch` do servidor no terminal do `npm run dev` (`logging.fetches.fullUrl`)
+- `.husky/pre-commit` — hook do Git (roda `npx lint-staged`); `.husky/_` é gerado pelo `husky` e ignorado
 - `lib/format.js` — `timeAgo()` e `pluralize()` em pt-BR
 
 ## Convenções e decisões
@@ -61,3 +63,16 @@ Segue a doc do Next.js 16 (`node_modules/next/dist/docs/01-app/03-api-reference/
 - Prettier com as opções padrão (`.prettierrc.json` vazio). `.prettierignore` exclui saídas de build, `package-lock.json` e as pastas de ferramentas de IA (`.agents`, `.claude`).
 - Versões fixadas (`--save-exact`); `eslint-config-next` deve ter a **mesma versão** do `next`.
 - Regra de destaque: `react-hooks/set-state-in-effect` proíbe `setState` síncrono no corpo de um `useEffect` (só em callbacks de eventos/assinaturas).
+
+## Hook de pre-commit
+
+Segue a doc do Husky 9 (`npx husky init`) e o README do lint-staged:
+
+- O script `prepare` (`husky`) roda no `npm install`/`npm ci` e aponta `core.hooksPath` para `.husky/_`. Não é preciso nenhum passo manual após clonar.
+- `.husky/pre-commit` chama `npx lint-staged`, configurado na chave `"lint-staged"` do `package.json`:
+  - `*.{js,jsx,mjs,cjs}` → `eslint --fix --max-warnings=0 --no-warn-ignored` e depois `prettier --write` (em sequência, para não haver corrida entre os dois)
+  - demais arquivos → `prettier --write --ignore-unknown`
+- Só os arquivos em stage são verificados. O que for corrigível (formatação, `--fix`) é corrigido e entra no commit; erro ou **warning** de ESLint, ou arquivo que o Prettier não consegue ler, aborta o commit e o lint-staged restaura o estado original.
+- O hook é mais rígido que `npm run lint` (que tolera warnings).
+- Pular em caso excepcional: `git commit --no-verify` (ou `HUSKY=0`). Em CI/produção use `HUSKY=0`.
+- Clientes Git de interface gráfica não carregam o nvm; se o hook falhar com `command not found`, carregue o nvm em `~/.config/husky/init.sh` (ver doc do Husky).
