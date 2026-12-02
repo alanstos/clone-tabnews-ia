@@ -9,6 +9,7 @@ Clone da página inicial do TabNews (lista de conteúdos "Relevantes" / "Recente
 - Node **22** (`.nvmrc`; Next 16 exige Node >= 20.9)
 - ESLint 9 (flat config, `eslint-config-next/core-web-vitals`) + Prettier 3 — detalhes em "Lint e formatação"
 - Husky 9 + lint-staged 17 no `pre-commit` — detalhes em "Hook de pre-commit"
+- GitHub Actions: `.github/workflows/lint.yml` roda ESLint e Prettier em todo pull request — detalhes em "CI"
 
 ## Comandos
 
@@ -76,3 +77,10 @@ Segue a doc do Husky 9 (`npx husky init`) e o README do lint-staged:
 - O hook é mais rígido que `npm run lint` (que tolera warnings).
 - Pular em caso excepcional: `git commit --no-verify` (ou `HUSKY=0`). Em CI/produção use `HUSKY=0`.
 - Clientes Git de interface gráfica não carregam o nvm; se o hook falhar com `command not found`, carregue o nvm em `~/.config/husky/init.sh` (ver doc do Husky).
+
+## CI
+
+- `.github/workflows/lint.yml` roda em `pull_request`: `actions/checkout@v7` + `actions/setup-node@v7` (Node do `.nvmrc`, cache do npm), `npm ci`, depois `npm run lint` e `npm run format:check`.
+- O passo do Prettier roda mesmo se o ESLint falhar, para mostrar os dois problemas de uma vez.
+- `HUSKY=0` no job, para o `prepare` não instalar hooks no runner.
+- Push novo no mesmo PR cancela a execução anterior (`concurrency`).
