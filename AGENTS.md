@@ -9,6 +9,7 @@ Clone da página inicial do TabNews (lista de conteúdos "Relevantes" / "Recente
 - Node **22** (`.nvmrc`; Next 16 exige Node >= 20.9)
 - ESLint 9 (flat config, `eslint-config-next/core-web-vitals`) + Prettier 3 — detalhes em "Lint e formatação"
 - Husky 9 + lint-staged 17 no `pre-commit` — detalhes em "Hook de pre-commit"
+- Vitest 5 — testes de integração contra o build de produção; detalhes em "Testes"
 - GitHub Actions: `.github/workflows/lint.yml` roda ESLint e Prettier em todo pull request — detalhes em "CI"
 
 ## Comandos
@@ -22,6 +23,7 @@ npm run lint          # ESLint (só verifica)
 npm run lint:fix      # ESLint corrigindo o que for automático
 npm run format        # Prettier formata todos os arquivos
 npm run format:check  # Prettier só verifica
+npm test              # build + sobe o servidor + Vitest + desliga o servidor
 ```
 
 `npm run build` roda `lint` e `format:check` antes do `next build` e **falha** se houver erro de ESLint ou arquivo fora do padrão do Prettier. Antes de concluir uma alteração, rode `npm run format` e `npm run lint`.
@@ -42,6 +44,7 @@ npm run format:check  # Prettier só verifica
 - `.prettierrc.json` / `.prettierignore` — config do Prettier (padrões) e arquivos ignorados
 - `next.config.js` — liga o log de `fetch` do servidor no terminal do `npm run dev` (`logging.fetches.fullUrl`)
 - `.husky/pre-commit` — hook do Git (roda `npx lint-staged`); `.husky/_` é gerado pelo `husky` e ignorado
+- `vitest.config.mjs` / `tests/` — config do Vitest, `global-setup.js` (sobe/derruba o `next start`) e os testes
 - `lib/format.js` — `timeAgo()` e `pluralize()` em pt-BR
 
 ## Convenções e decisões
@@ -77,6 +80,12 @@ Segue a doc do Husky 9 (`npx husky init`) e o README do lint-staged:
 - O hook é mais rígido que `npm run lint` (que tolera warnings).
 - Pular em caso excepcional: `git commit --no-verify` (ou `HUSKY=0`). Em CI/produção use `HUSKY=0`.
 - Clientes Git de interface gráfica não carregam o nvm; se o hook falhar com `command not found`, carregue o nvm em `~/.config/husky/init.sh` (ver doc do Husky).
+
+## Testes
+
+- `npm test` = `npm run build && vitest run` (o build inclui lint e format:check).
+- `tests/global-setup.js` sobe `next start` na porta **3100** (ou `TEST_PORT`), para não colidir com um servidor na 3000; espera responder (até 30 s), passa a URL aos testes via `provide`/`inject` e, no teardown, mata o grupo de processos (`detached: true` + `process.kill(-pid)`), passando ou falhando.
+- `tests/pages.test.js`: home retorna 200 e contém "tabnews" (sem diferenciar maiúsculas); rota inexistente retorna 404.
 
 ## CI
 
