@@ -1,4 +1,4 @@
-name: Lint
+name: CI
 
 on:
   pull_request:
@@ -32,3 +32,21 @@ jobs:
       - name: Prettier
         if: ${{ success() || failure() }}
         run: npm run format:check
+
+  test:
+    name: Testes (build + Vitest)
+    runs-on: ubuntu-latest
+    env:
+      HUSKY: 0
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build e testes
+        run: npm test
