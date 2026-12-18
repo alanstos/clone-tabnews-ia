@@ -9,6 +9,7 @@ Clone da página inicial do TabNews (lista de conteúdos "Relevantes" / "Recente
 - Node **22** (`.nvmrc`; Next 16 exige Node >= 20.9)
 - ESLint 9 (flat config, `eslint-config-next/core-web-vitals`) + Prettier 3 — detalhes em "Lint e formatação"
 - Husky 9 + lint-staged 17 no `pre-commit` — detalhes em "Hook de pre-commit"
+- PostgreSQL **19** local via Docker Compose (`infra/compose.yaml`), driver `pg` — detalhes em "Banco de dados"
 - Vitest 5 — testes de integração contra o build de produção; detalhes em "Testes"
 - GitHub Actions: `.github/workflows/lint.yml` roda ESLint, Prettier e `npm test` em todo pull request — detalhes em "CI"
 
@@ -24,6 +25,9 @@ npm run lint:fix      # ESLint corrigindo o que for automático
 npm run format        # Prettier formata todos os arquivos
 npm run format:check  # Prettier só verifica
 npm test              # build + sobe o servidor + Vitest + desliga o servidor
+npm run services:up   # sobe o Postgres local (Docker)
+npm run services:stop # para o Postgres
+npm run services:down # remove o container (o volume com os dados fica)
 ```
 
 `npm run build` roda `lint` e `format:check` antes do `next build` e **falha** se houver erro de ESLint ou arquivo fora do padrão do Prettier. Antes de concluir uma alteração, rode `npm run format` e `npm run lint`.
@@ -35,6 +39,7 @@ npm test              # build + sobe o servidor + Vitest + desliga o servidor
 - `app/recentes/page.js` — Recentes (`/recentes`)
 - `app/[username]/page.js` — conteúdos de um autor (`/devcuriosa`); 404 se não houver
 - `app/[username]/[slug]/page.js` — página de um conteúdo (`/devcuriosa/conteudo-1`); 404 se não existir
+- `app/api/v1/status/route.js` — `GET /api/v1/status`: data/hora atual + `version`, `max_connections` e `opened_connections` do banco; 503 se o banco não responder
 - `app/icon.svg` — favicon
 - `components/` — `Header`, `NavLinks` (client), `ThemeToggle` (client), `ContentList`, `Footer`, `ConfettiOnLoad` (client, `react-confetti`)
 - `lib/contents.js` — camada de dados: `getContents({ strategy })`, `getContentsByUser(username)`, `getContent(username, slug)` e `getSponsoredContent()`
@@ -45,6 +50,9 @@ npm test              # build + sobe o servidor + Vitest + desliga o servidor
 - `next.config.js` — liga o log de `fetch` do servidor no terminal do `npm run dev` (`logging.fetches.fullUrl`)
 - `.husky/pre-commit` — hook do Git (roda `npx lint-staged`); `.husky/_` é gerado pelo `husky` e ignorado
 - `vitest.config.mjs` / `tests/` — config do Vitest, `global-setup.js` (sobe/derruba o `next start`) e os testes
+- `lib/database.js` — `query()` (abre uma conexão, consulta e fecha) e `getDatabaseStatus()`
+- `infra/compose.yaml` — Postgres 19 (`postgres:19-alpine`) para desenvolvimento
+- `.env.development` — variáveis `POSTGRES_*` do ambiente de desenvolvimento (versionado, só valores locais)
 - `lib/format.js` — `timeAgo()` e `pluralize()` em pt-BR
 
 ## Convenções e decisões
@@ -58,12 +66,22 @@ npm test              # build + sobe o servidor + Vitest + desliga o servidor
 - O confete (`react-confetti`) dispara uma vez no carregamento da página e é removido ao terminar.
 - Links de posts e autores na lista usam `prefetch={false}`: as páginas são dinâmicas e pré-carregar dezenas delas sobrecarrega o servidor a cada visita.
 
+## Banco de dados
+
+- Postgres **19** local em Docker: `infra/compose.yaml`, projeto Compose `clone-tabnews-ia` (nome explícito para não colidir com outros projetos que usam `infra/`), container `clone-tabnews-postgres`, volume nomeado montado em `/var/lib/postgresql` (caminho exigido a partir do Postgres 18).
+- Configuração por variáveis `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`. Localmente vêm do `.env.development` (versionado, sem segredos), lido pelo `next dev`, pelo Compose (`--env-file .env.development` nos scripts `services:*`) e pelo `tests/global-setup.js` (`process.loadEnvFile`, pois o `next start` não lê esse arquivo). Segredos locais vão em `.env*.local` (git-ignorado).
+- Produção ainda **não** está configurada; lá as variáveis devem vir do ambiente da hospedagem, não de arquivo.
+- `lib/database.js` abre e fecha uma conexão por consulta (sem pool), para não deixar conexões abertas.
+- O status lê `version` de `current_setting('server_version')` (string, ex.: `"19.0"`).
+- O status conta em `pg_stat_activity` só as conexões do banco `POSTGRES_DB` (inclui a da própria consulta, então é sempre ≥ 1).
+
 ## Lint e formatação
 
 Segue a doc do Next.js 16 (`node_modules/next/dist/docs/01-app/03-api-reference/05-config/03-eslint.md`):
 
 - No Next 16 o `next lint` foi **removido** e o `next build` **não roda mais o lint**. Por isso o script `build` chama `npm run lint && npm run format:check` explicitamente.
 - `eslint.config.mjs` usa `eslint-config-next/core-web-vitals` (regras de Next, React e React Hooks) e, por último, `eslint-config-prettier/flat`, que desliga as regras do ESLint que conflitam com o Prettier. O ESLint cuida de qualidade; o Prettier, de formatação.
+- `@vitest/eslint-plugin` (oficial do Vitest) com `vitest.configs.recommended`, aplicado só em `tests/**/*.test.js`: barra teste sem `expect`, `test.only`/`test.skip` esquecidos, títulos duplicados, `expect` mal usado etc.
 - Prettier com as opções padrão (`.prettierrc.json` vazio). `.prettierignore` exclui saídas de build, `package-lock.json` e as pastas de ferramentas de IA (`.agents`, `.claude`).
 - Versões fixadas (`--save-exact`); `eslint-config-next` deve ter a **mesma versão** do `next`.
 - Regra de destaque: `react-hooks/set-state-in-effect` proíbe `setState` síncrono no corpo de um `useEffect` (só em callbacks de eventos/assinaturas).
@@ -86,11 +104,12 @@ Segue a doc do Husky 9 (`npx husky init`) e o README do lint-staged:
 - `npm test` = `npm run build && vitest run` (o build inclui lint e format:check).
 - `tests/global-setup.js` sobe `next start` na porta **3100** (ou `TEST_PORT`), para não colidir com um servidor na 3000; espera responder (até 30 s), passa a URL aos testes via `provide`/`inject` e, no teardown, mata o grupo de processos (`detached: true` + `process.kill(-pid)`), passando ou falhando.
 - `tests/pages.test.js`: home retorna 200 e contém "tabnews" (sem diferenciar maiúsculas); rota inexistente retorna 404.
+- `tests/status.test.js`: `/api/v1/status` retorna 200, `updated_at` em ISO 8601 e conexões coerentes. **Precisa do Postgres no ar** (`npm run services:up`).
 
 ## CI
 
 - `.github/workflows/lint.yml` (workflow "CI") roda em `pull_request`. Job `lint`: `actions/checkout@v7` + `actions/setup-node@v7` (Node do `.nvmrc`, cache do npm), `npm ci`, depois `npm run lint` e `npm run format:check`.
-- Job `test`, em paralelo ao de lint: mesmo setup e `npm test` (build + Vitest contra o `next start`).
+- Job `test`, em paralelo ao de lint: mesmo setup e `npm test` (build + Vitest contra o `next start`). Sobe um service container `postgres:19-alpine` (com health check) com as mesmas credenciais do `.env.development`, que o app lê via `tests/global-setup.js`.
 - O passo do Prettier roda mesmo se o ESLint falhar, para mostrar os dois problemas de uma vez.
 - `HUSKY=0` no job, para o `prepare` não instalar hooks no runner.
 - Push novo no mesmo PR cancela a execução anterior (`concurrency`).

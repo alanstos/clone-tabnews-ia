@@ -5,20 +5,42 @@ Clone da página inicial do [TabNews](https://www.tabnews.com.br) (listas "Relev
 ## Rodando
 
 ```bash
-nvm use        # Node 22 (.nvmrc)
+nvm use               # Node 22 (.nvmrc)
 npm install
-npm run dev    # http://localhost:3000
+npm run services:up   # sobe o Postgres 19 no Docker
+npm run dev           # http://localhost:3000
 ```
 
-| Script                 | O que faz                                                     |
-| ---------------------- | ------------------------------------------------------------- |
-| `npm run dev`          | Servidor de desenvolvimento                                   |
-| `npm run build`        | `lint` + `format:check` + `next build` (falha se houver erro) |
-| `npm start`            | Serve o build de produção                                     |
-| `npm run lint`         | Verifica o código com ESLint                                  |
-| `npm run lint:fix`     | ESLint corrigindo o que for automático                        |
-| `npm run format`       | Formata todos os arquivos com Prettier                        |
-| `npm run format:check` | Só verifica a formatação (usado no build)                     |
+`GET /api/v1/status` retorna a data/hora atual e as conexões do banco:
+
+```json
+{
+  "updated_at": "2026-12-18T14:32:32.290Z",
+  "dependencies": {
+    "database": {
+      "version": "19.0",
+      "max_connections": 100,
+      "opened_connections": 1
+    }
+  }
+}
+```
+
+Se o banco não responder, retorna **503** com `dependencies.database.error`.
+
+| Script                  | O que faz                                                     |
+| ----------------------- | ------------------------------------------------------------- |
+| `npm run dev`           | Servidor de desenvolvimento                                   |
+| `npm run build`         | `lint` + `format:check` + `next build` (falha se houver erro) |
+| `npm start`             | Serve o build de produção                                     |
+| `npm run lint`          | Verifica o código com ESLint                                  |
+| `npm run lint:fix`      | ESLint corrigindo o que for automático                        |
+| `npm run format`        | Formata todos os arquivos com Prettier                        |
+| `npm run format:check`  | Só verifica a formatação (usado no build)                     |
+| `npm run services:up`   | Sobe o Postgres local (Docker Compose)                        |
+| `npm run services:stop` | Para o Postgres (mantém o container e os dados)               |
+| `npm run services:down` | Remove o container (os dados ficam no volume)                 |
+| `npm test`              | Build + testes de integração (precisa do Postgres no ar)      |
 
 ## ESLint + Prettier em um projeto Next.js 16 (passo a passo)
 

@@ -24,6 +24,10 @@ async function waitForServer(server) {
 }
 
 export default async function setup({ provide }) {
+  // `next start` não lê o .env.development (só o `next dev` lê). Carrega aqui
+  // para o servidor herdar; variáveis já definidas (ex.: no CI) têm prioridade.
+  process.loadEnvFile(".env.development");
+
   // Usa o build de produção gerado por `next build` (ver script `test`).
   const server = spawn("npx", ["next", "start", "-p", PORT], {
     stdio: ["ignore", "inherit", "inherit"],

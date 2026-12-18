@@ -38,6 +38,22 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
+    # O app lê as variáveis do .env.development (carregado no tests/global-setup.js);
+    # as credenciais abaixo precisam bater com as desse arquivo.
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: local_user
+          POSTGRES_PASSWORD: local_password
+          POSTGRES_DB: local_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U local_user -d local_db"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
 

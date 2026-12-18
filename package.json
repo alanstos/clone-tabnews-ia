@@ -9,6 +9,9 @@
     "dev": "next dev",
     "build": "npm run lint && npm run format:check && next build",
     "start": "next start",
+    "services:up": "docker compose -f infra/compose.yaml --env-file .env.development up -d",
+    "services:stop": "docker compose -f infra/compose.yaml --env-file .env.development stop",
+    "services:down": "docker compose -f infra/compose.yaml --env-file .env.development down",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -18,11 +21,13 @@
   },
   "dependencies": {
     "next": "16.2.12",
+    "pg": "8.23.1",
     "react": "19.3.1",
     "react-confetti": "6.4.0",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@vitest/eslint-plugin": "1.6.28",
     "eslint": "9.39.5",
     "eslint-config-next": "16.2.12",
     "eslint-config-prettier": "10.1.8",

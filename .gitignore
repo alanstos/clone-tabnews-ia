@@ -3,3 +3,6 @@ node_modules
 out
 .env*.local
 next-env.d.ts
+
+# .env local sem versionar (os valores de desenvolvimento ficam no .env.development)
+.env

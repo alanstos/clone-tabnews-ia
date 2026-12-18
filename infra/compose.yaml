@@ -1,0 +1,18 @@
+# Nome próprio do projeto Compose: sem ele o nome seria "infra" (o da pasta)
+# e colidiria com outros projetos que também usam infra/compose.yaml.
+name: clone-tabnews-ia
+
+services:
+  database:
+    container_name: clone-tabnews-postgres
+    image: postgres:19-alpine
+    env_file:
+      - ../.env.development
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # A partir do Postgres 18 o volume é montado em /var/lib/postgresql.
+      - postgres-data:/var/lib/postgresql
+
+volumes:
+  postgres-data:
