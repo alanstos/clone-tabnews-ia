@@ -28,6 +28,10 @@ npm run dev           # http://localhost:3000
 
 Se o banco não responder, retorna **503** com `dependencies.database.error`.
 
+### Deploy (Vercel + Neon)
+
+Em **Settings → Environment Variables** da Vercel, cadastre `DATABASE_URL` com a URL de conexão da Neon (com `?sslmode=require`), uma para **Preview** e outra para **Production**. Com `DATABASE_URL` definida, a conexão usa SSL; sem ela, usa as variáveis `POSTGRES_*` do `.env.development` (desenvolvimento local).
+
 | Script                  | O que faz                                                     |
 | ----------------------- | ------------------------------------------------------------- |
 | `npm run dev`           | Servidor de desenvolvimento                                   |

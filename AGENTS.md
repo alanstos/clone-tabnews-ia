@@ -69,11 +69,13 @@ npm run services:down # remove o container (o volume com os dados fica)
 ## Banco de dados
 
 - Postgres **19** local em Docker: `infra/compose.yaml`, projeto Compose `clone-tabnews-ia` (nome explícito para não colidir com outros projetos que usam `infra/`), container `clone-tabnews-postgres`, volume nomeado montado em `/var/lib/postgresql` (caminho exigido a partir do Postgres 18).
-- Configuração por variáveis `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`. Localmente vêm do `.env.development` (versionado, sem segredos), lido pelo `next dev`, pelo Compose (`--env-file .env.development` nos scripts `services:*`) e pelo `tests/global-setup.js` (`process.loadEnvFile`, pois o `next start` não lê esse arquivo). Segredos locais vão em `.env*.local` (git-ignorado).
-- Produção ainda **não** está configurada; lá as variáveis devem vir do ambiente da hospedagem, não de arquivo.
+- **Sem `DATABASE_URL`** (desenvolvimento e testes): configuração por variáveis `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`. Localmente vêm do `.env.development` (versionado, sem segredos), lido pelo `next dev`, pelo Compose (`--env-file .env.development` nos scripts `services:*`) e pelo `tests/global-setup.js` (`process.loadEnvFile`, pois o `next start` não lê esse arquivo). Segredos locais vão em `.env*.local` (git-ignorado).
+- **Com `DATABASE_URL`** (Vercel, ambientes Preview e Production, banco na Neon): `lib/database.js` usa só a URL (`connectionString`) e ignora as `POSTGRES_*`. Cadastre `DATABASE_URL` no painel da Vercel, um valor por ambiente (Preview e Production apontando para bancos/branches diferentes da Neon). Nunca em arquivo versionado.
+- SSL com `DATABASE_URL`: `ssl: true` força SSL mesmo se a URL vier sem `sslmode`; se a URL tiver `sslmode`, o da URL prevalece. O `pg` 8 trata `sslmode=require` como `verify-full` (criptografa e valida o certificado; funciona com a Neon) e emite uma vez por processo um `SECURITY WARNING` avisando que no `pg` 9 `require` passará à semântica do libpq. Para silenciar, use `sslmode=verify-full` na URL.
+- O `.env.development` só é lido pelo `next dev`; na Vercel (`NODE_ENV=production`) ele não é carregado.
 - `lib/database.js` abre e fecha uma conexão por consulta (sem pool), para não deixar conexões abertas.
 - O status lê `version` de `current_setting('server_version')` (string, ex.: `"19.0"`).
-- O status conta em `pg_stat_activity` só as conexões do banco `POSTGRES_DB` (inclui a da própria consulta, então é sempre ≥ 1).
+- O status conta em `pg_stat_activity` só as conexões do banco atual (`current_database()`, funciona com ou sem `DATABASE_URL`) (inclui a da própria consulta, então é sempre ≥ 1).
 
 ## Lint e formatação
 
