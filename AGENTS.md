@@ -90,10 +90,11 @@ npm run services:down # remove o container (o volume com os dados fica)
 Segue a doc do Next.js 16 (`node_modules/next/dist/docs/01-app/03-api-reference/05-config/03-eslint.md`):
 
 - No Next 16 o `next lint` foi **removido** e o `next build` **não roda mais o lint**. Por isso o script `build` chama `npm run lint && npm run format:check` explicitamente.
-- `eslint.config.mjs` usa `eslint-config-next/core-web-vitals` (regras de Next, React e React Hooks) e, por último, `eslint-config-prettier/flat`, que desliga as regras do ESLint que conflitam com o Prettier. O ESLint cuida de qualidade; o Prettier, de formatação.
+- `eslint.config.mjs` usa `js/recommended` do `@eslint/js` (regras recomendadas do JavaScript, ex.: `no-unused-vars`, `no-undef`), `eslint-config-next/core-web-vitals` (regras de Next, React e React Hooks) e, por último, `eslint-config-prettier/flat`, que desliga as regras do ESLint que conflitam com o Prettier. O ESLint cuida de qualidade; o Prettier, de formatação.
 - `@vitest/eslint-plugin` (oficial do Vitest) com `vitest.configs.recommended`, aplicado só em `tests/**/*.test.js`: barra teste sem `expect`, `test.only`/`test.skip` esquecidos, títulos duplicados, `expect` mal usado etc.
+- `vitest/no-restricted-vi-methods` e `vitest/no-mocks-import` em toda a pasta `tests/` barram mocks (`vi.mock`, `vi.fn`, `vi.spyOn`, `vi.stubGlobal` etc.).
 - Prettier com as opções padrão (`.prettierrc.json` vazio). `.prettierignore` exclui saídas de build, `package-lock.json` e as pastas de ferramentas de IA (`.agents`, `.claude`).
-- Versões fixadas (`--save-exact`); `eslint-config-next` deve ter a **mesma versão** do `next`.
+- Versões fixadas (`--save-exact`); `eslint-config-next` deve ter a **mesma versão** do `next`, e `@eslint/js`, a mesma do `eslint`.
 - Regra de destaque: `react-hooks/set-state-in-effect` proíbe `setState` síncrono no corpo de um `useEffect` (só em callbacks de eventos/assinaturas).
 
 ## Hook de pre-commit
@@ -112,6 +113,8 @@ Segue a doc do Husky 9 (`npx husky init`) e o README do lint-staged:
 ## Testes
 
 - `npm test` = `npm run build && vitest run` (o build inclui lint e format:check).
+- **Mocks são proibidos nos testes**: eles rodam contra o servidor e o banco reais. O ESLint bloqueia (ver "Lint e formatação").
+- `expect.requireAssertions` ligado no `vitest.config.mjs`: teste que termina sem executar nenhum `expect` falha, mesmo que o código contenha um.
 - `tests/global-setup.js` sobe `next start` na porta **3100** (ou `TEST_PORT`), para não colidir com um servidor na 3000; espera responder (até 30 s), passa a URL aos testes via `provide`/`inject` e, no teardown, mata o grupo de processos (`detached: true` + `process.kill(-pid)`), passando ou falhando.
 - `tests/pages.test.js`: home retorna 200 e contém "tabnews" (sem diferenciar maiúsculas); rota inexistente retorna 404.
 - `tests/status.test.js`: `/api/v1/status` retorna 200, `updated_at` em ISO 8601 e conexões coerentes. **Precisa do Postgres no ar** (`npm run services:up`).

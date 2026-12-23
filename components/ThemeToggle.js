@@ -9,7 +9,9 @@ export default function ThemeToggle() {
     root.dataset.theme = next;
     try {
       localStorage.setItem("theme", next);
-    } catch {}
+    } catch {
+      // localStorage indisponível: o tema vale só para esta página.
+    }
   }
 
   return (
