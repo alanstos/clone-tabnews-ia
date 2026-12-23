@@ -1,0 +1,15 @@
+Adicione no AGENTS.md uma regra para seguir o github flow,
+sempre partindo da main atualizada.
+E paga apagar a branch local e a remota depois do merge.
+Depois abra o PR e faça o merge.
+--
+
+Alterar (subir) a versão do NodeJS para versão 26 e marque essa versão como fixa. Alterar no arquivo package.json e nvmrc.
+E aponte o CI para essa informação
+
+--
+Adicione as regras recomendadas do Javascript ao ESlit, seguinte documentação oficial da versão instalada.
+Faça o ESlit bloquear mocks nos testes, conforme a regra do Agents.md, usando o plugin do Vitest.
+Ative também o expect.requiredAssertins no Vitest.
+Abra um PR com uma variavel nao usada, um mock e um teste com um expect que nunca é executado.
+Se os checks travarem no CI como deveriam, remova os erros e faça o merge.
