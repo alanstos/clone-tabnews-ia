@@ -5,7 +5,7 @@ Clone da página inicial do [TabNews](https://www.tabnews.com.br) (listas "Relev
 ## Rodando
 
 ```bash
-nvm use               # Node 22 (.nvmrc)
+nvm use               # Node 26.15.1 (.nvmrc)
 npm install
 npm run services:up   # sobe o Postgres 19 no Docker
 npm run dev           # http://localhost:3000

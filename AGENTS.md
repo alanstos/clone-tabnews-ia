@@ -6,7 +6,7 @@ Clone da página inicial do TabNews (lista de conteúdos "Relevantes" / "Recente
 
 - Next.js **16.2.12** (App Router, Turbopack), React 19, JavaScript (sem TypeScript)
 - Estilos com CSS Modules + variáveis CSS em `app/globals.css` (tema claro/escuro via `data-theme` no `<html>`)
-- Node **22** (`.nvmrc`; Next 16 exige Node >= 20.9)
+- Node **26.15.1** (LTS), versão exata fixada no `.nvmrc` e em `engines.node` do `package.json`; ao atualizar, mude os dois juntos (Next 16 exige Node >= 20.9). No Ubuntu/WSL precisa do pacote `libatomic1` (`sudo apt install libatomic1`)
 - ESLint 9 (flat config, `eslint-config-next/core-web-vitals`) + Prettier 3 — detalhes em "Lint e formatação"
 - Husky 9 + lint-staged 17 no `pre-commit` — detalhes em "Hook de pre-commit"
 - PostgreSQL **19** local via Docker Compose (`infra/compose.yaml`), driver `pg` — detalhes em "Banco de dados"
@@ -16,7 +16,7 @@ Clone da página inicial do TabNews (lista de conteúdos "Relevantes" / "Recente
 ## Comandos
 
 ```bash
-nvm use        # garante o Node 22
+nvm use        # garante o Node 26.15.1
 npm run dev    # desenvolvimento
 npm run build  # build de produção
 npm start      # servir o build
