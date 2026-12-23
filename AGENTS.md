@@ -55,6 +55,14 @@ npm run services:down # remove o container (o volume com os dados fica)
 - `.env.development` — variáveis `POSTGRES_*` do ambiente de desenvolvimento (versionado, só valores locais)
 - `lib/format.js` — `timeAgo()` e `pluralize()` em pt-BR
 
+## Fluxo de trabalho (GitHub Flow)
+
+- **Nunca** faça commit direto na `main`: toda alteração vai em uma branch própria e entra por pull request.
+- Crie a branch sempre a partir da `main` atualizada: `git switch main && git pull --ff-only && git switch -c <tipo>/<descricao>` (ex.: `feat/api-status`, `fix/rodape`, `docs/github-flow`).
+- Envie a branch (`git push -u origin <branch>`) e abra o PR contra a `main` (`gh pr create`).
+- Só faça o merge com o CI verde, usando merge commit (`gh pr merge --merge`).
+- Depois do merge, apague a branch **local e a remota** e atualize a `main`: `gh pr merge --merge --delete-branch` já apaga as duas; se o merge foi feito pelo site, use `git switch main && git pull --ff-only`, `git branch -d <branch>` e `git push origin --delete <branch>`. Limpe as referências antigas com `git fetch --prune`.
+
 ## Convenções e decisões
 
 - Os dados vêm **só** de `lib/contents.js`. A integração futura com API deve substituir o corpo dessas funções por `fetch`, sem alterar páginas/componentes.
